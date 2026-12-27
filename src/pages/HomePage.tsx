@@ -1,11 +1,35 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { DestinationGrid } from "../components/DestinationGrid";
 import { loadMeta, loadSummaries } from "../lib/catalog";
 import { recentDestinations } from "../lib/recent";
+import { useProgress } from "../lib/details";
+import { todoList } from "../lib/personal";
+import { usePersonal } from "../lib/store";
 import { useAsync } from "../lib/useAsync";
 
 const number = new Intl.NumberFormat("it-IT");
+
+function Stats() {
+  const { data } = usePersonal();
+  const visits = useMemo(() => Object.values(data.visits), [data.visits]);
+  const todo = todoList(data).length;
+  const reached = useProgress(useMemo(() => visits.map((v) => v.destination_id), [visits]));
+  if (!visits.length && !todo) return <p className="mt-8 text-lg text-soft">Tocca il cuore su un luogo per metterlo nella Bucket List, o la spunta se l'hai già visitato. I tuoi progressi compariranno qui.</p>;
+  const percent = Math.round((100 * visits.length) / (visits.length + todo));
+  const figures: [string, number | string, string][] = [
+    ["Paesi visitati", reached?.countries.size ?? "…", "/visitati"], ["Regioni esplorate", reached?.regions.size ?? "…", "/visitati"],
+    ["Città visitate", reached?.cities.size ?? "…", "/visitati"], ["Attività completate", visits.length, "/visitati"], ["Da fare", todo, "/bucket-list"], ["Completamento", `${percent}%`, "/bucket-list"],
+  ];
+  return (
+    <section className="mt-10" aria-label="I tuoi progressi">
+      <h2 className="mb-4 text-2xl font-semibold">I tuoi progressi</h2>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {figures.map(([label, value, to]) => <li key={label}><Link to={to} className="block rounded-xl bg-deep p-4 hover:bg-raised"><span className="display block text-4xl text-sage">{value}</span><span className="text-soft">{label}</span></Link></li>)}
+      </ul>
+    </section>
+  );
+}
 
 export function HomePage() {
   const meta = useAsync(loadMeta, "meta");
@@ -43,6 +67,7 @@ export function HomePage() {
           {failed && <p role="alert" className="mt-3">Il catalogo non si è caricato. Riprova tra poco.</p>}
         </div>
       </section>
+      <Stats />
       {recent.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-4 text-2xl font-semibold">Ultime destinazioni esplorate</h2>

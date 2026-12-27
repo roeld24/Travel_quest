@@ -16,6 +16,17 @@ In **Settings → Pages**, alla voce **Source**, scegli **GitHub Actions**. Serv
 
 Per ricostruire il catalogo quando vuoi: **Actions → Pubblica il sito → Run workflow**, con «Ricostruisci il catalogo mondiale» attivo.
 
+## Dati personali e Supabase
+
+Preferiti, visite, link di Google Drive e luoghi aggiunti a mano si salvano prima sul dispositivo e poi, dopo l'accesso, su Supabase. Senza Supabase il sito funziona lo stesso, ma i dati restano su quel dispositivo.
+
+1. In **SQL Editor** esegui il contenuto di `supabase/schema.sql`. Si può ripetere senza perdere dati.
+2. In **Authentication → URL Configuration** imposta come **Site URL** `https://roeld24.github.io/Travel_quest/`.
+3. Scrivi in `src/config.ts` l'indirizzo del progetto e la chiave `sb_publishable_…`. La chiave segreta e la password del database non vanno mai inserite qui.
+4. Dopo il primo accesso, disattiva le nuove registrazioni in **Authentication → Sign In / Providers**.
+
+Da **Impostazioni** si possono esportare i dati in JSON o CSV e importare un backup JSON.
+
 ## Lavorare in locale
 
 ```bash

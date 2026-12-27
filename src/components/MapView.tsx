@@ -1,6 +1,7 @@
 import type { GeoJSONSource, Map as LibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 export interface MapPoint { id: string; name: string; lat: number; lon: number; color: string; to?: string }
 
@@ -30,13 +31,15 @@ export function MapView({ points, center, zoom = 12, cluster = false, className 
     (async () => {
       const [library] = await Promise.all([import("maplibre-gl"), import("maplibre-gl/dist/maplibre-gl.css")]);
       if (!active || !box.current) return;
+      // Senza questo indirizzo la mappa resta vuota: Vite non copia da solo il file del worker.
+      library.setWorkerUrl(workerUrl);
       instance = new library.Map({ container: box.current, style: STYLE, center: [lon, lat], zoom, cooperativeGestures: !cluster });
       instance.addControl(new library.NavigationControl({ showCompass: false }));
       instance.on("load", () => {
         instance!.addSource("points", { type: "geojson", data: collection(latest.current), cluster, clusterRadius: 45, clusterMaxZoom: 9 });
         instance!.addLayer({ id: "points", type: "circle", source: "points", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["get", "color"], "circle-radius": 6, "circle-stroke-width": 1.5, "circle-stroke-color": "#0f1a19" } });
         if (cluster) {
-          instance!.addLayer({ id: "clusters", type: "circle", source: "points", filter: ["has", "point_count"], paint: { "circle-color": "#a9cba4", "circle-opacity": 0.85, "circle-radius": ["step", ["get", "point_count"], 13, 50, 18, 500, 25] } });
+          instance!.addLayer({ id: "clusters", type: "circle", source: "points", filter: ["has", "point_count"], paint: { "circle-color": "#8fb0c4", "circle-opacity": 0.85, "circle-radius": ["step", ["get", "point_count"], 13, 50, 18, 500, 25] } });
           instance!.addLayer({ id: "cluster-count", type: "symbol", source: "points", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Regular"] }, paint: { "text-color": "#0f1a19" } });
           instance!.on("click", "clusters", async (event) => {
             const feature = event.features![0]!;

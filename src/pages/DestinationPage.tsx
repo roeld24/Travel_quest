@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import { AddPlace } from "../components/AddPlace";
 import { DestinationGrid } from "../components/DestinationGrid";
+import { DriveBox } from "../components/DriveBox";
 import { MapView } from "../components/MapView";
 import { Photo } from "../components/Photo";
 import { PlaceList } from "../components/PlaceList";
@@ -8,7 +10,9 @@ import { Failure, Loading } from "../components/Status";
 import { loadDestination } from "../lib/catalog";
 import { categoryColor } from "../lib/categories";
 import { flag, photoPage, sourceLink } from "../lib/links";
+import { customAsPlace, placeRef, statusOf } from "../lib/personal";
 import { rememberDestination } from "../lib/recent";
+import { usePersonal } from "../lib/store";
 import type { Destination } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 
@@ -17,9 +21,14 @@ const ZOOM = { continent: 3, country: 4.5, region: 7, city: 12, park: 10 };
 export function DestinationPage() {
   const { id = "" } = useParams();
   const { data, error, retry } = useAsync(() => loadDestination(id), id);
+  const custom = usePersonal().data.custom_places;
+  const item = useMemo(
+    () => data && { ...data, places: [...Object.values(custom).filter((c) => c.destination_id === id).map(customAsPlace), ...data.places] },
+    [data, custom, id],
+  );
   if (error) return <Failure error={error} retry={retry} />;
-  if (!data) return <Loading />;
-  return <Content key={id} item={data} />;
+  if (!item) return <Loading />;
+  return <Content key={id} item={item} />;
 }
 
 function Content({ item }: { item: Destination }) {
@@ -38,6 +47,10 @@ function Content({ item }: { item: Destination }) {
   const regions = item.children.filter((c) => c.type === "region" || c.type === "country");
   const cities = item.type === "country" ? item.top : item.children.filter((c) => c.type === "city");
   const parks = item.children.filter((c) => c.type === "park");
+  const { data } = usePersonal();
+  const states = item.places.map((p) => statusOf(data, placeRef(item, p).place_key));
+  const visited = states.filter((s) => s === "visited").length;
+  const todo = states.filter((s) => s === "todo").length;
   const near = item.places.filter((p) => p.near).length;
 
   return (
@@ -61,6 +74,17 @@ function Content({ item }: { item: Destination }) {
         {item.image && <a href={photoPage(item.image)} target="_blank" rel="noreferrer" className="underline">Autore e licenza della foto</a>}
       </p>
 
+      {visited + todo > 0 && (
+        <div className="mt-6 max-w-xl">
+          <p><strong>{visited}</strong> {visited === 1 ? "visitato" : "visitati"}, <strong>{todo}</strong> da vedere</p>
+          <div role="progressbar" aria-label="Completamento" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((100 * visited) / (visited + todo))} className="mt-2 h-2.5 overflow-hidden rounded-full bg-raised">
+            <div className="h-full rounded-full bg-sage" style={{ width: `${(100 * visited) / (visited + todo)}%` }} />
+          </div>
+          <p className="mt-1 text-sm text-soft">{Math.round((100 * visited) / (visited + todo))}% della tua lista completato</p>
+        </div>
+      )}
+      {item.type !== "continent" && <DriveBox id={item.id} name={item.name} />}
+
       {regions.length > 0 && <Section title={item.type === "country" ? "Regioni" : "Zone"}><DestinationGrid items={regions} step={8} /></Section>}
       {cities.length > 0 && <Section title={item.type === "country" ? "Città principali" : "Città"}><DestinationGrid items={cities} step={8} /></Section>}
       {parks.length > 0 && <Section title="Parchi e siti"><DestinationGrid items={parks} step={4} /></Section>}
@@ -74,9 +98,10 @@ function Content({ item }: { item: Destination }) {
               <button onClick={() => setShowMap(!showMap)} aria-expanded={showMap} className="mt-3 h-11 rounded-full border border-line px-5 hover:bg-raised">{showMap ? "Nascondi la mappa" : "Mostra sulla mappa"}</button>
             </div>
           )}
-          <PlaceList destination={item.id} places={item.places} category={category} onCategory={setCategory} />
+          <PlaceList destination={item} places={item.places} category={category} onCategory={setCategory} />
         </Section>
       )}
+      {item.type !== "continent" && <AddPlace destination={item} />}
     </article>
   );
 }

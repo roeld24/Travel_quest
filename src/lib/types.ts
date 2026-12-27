@@ -19,6 +19,8 @@ export interface Place {
   url?: string;
   /** Destinazione da cui proviene, se il luogo è di una località vicina. */
   near?: string;
+  /** Aggiunto a mano: vive nei dati personali e non nel catalogo. */
+  custom?: boolean;
   src: SourceRef[];
 }
 
