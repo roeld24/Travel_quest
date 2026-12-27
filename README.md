@@ -23,7 +23,10 @@ Preferiti, visite, anni dei viaggi, link di Google Drive e luoghi aggiunti a man
 1. In **SQL Editor** esegui il contenuto di `supabase/schema.sql`. Si può ripetere senza perdere dati.
 2. In **Authentication → URL Configuration** imposta come **Site URL** `https://roeld24.github.io/Travel_quest/`.
 3. Scrivi in `src/config.ts` l'indirizzo del progetto e la chiave `sb_publishable_…`. La chiave segreta e la password del database non vanno mai inserite qui.
-4. Dopo il primo accesso, disattiva le nuove registrazioni in **Authentication → Sign In / Providers**.
+4. In **Authentication → Sign In / Providers → Email** disattiva **Confirm email**. Il servizio email gratuito scrive solo ai membri del progetto, quindi le altre persone non riceverebbero la conferma.
+5. Quando tutte le persone hanno creato l'account, disattiva **Allow new users to sign up** nella stessa pagina.
+
+Si accede con email e password, oppure con un link via email per i membri del progetto Supabase. Ognuno vede solo i propri dati.
 
 Da **Impostazioni** si possono esportare i dati in JSON o CSV e importare un backup JSON.
 

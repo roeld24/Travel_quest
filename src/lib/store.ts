@@ -136,7 +136,24 @@ export async function startPersonal() {
 }
 
 export async function sendLink(email: string) {
-  const { error } = await client!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  const { error } = await client!.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  if (error) throw error;
+}
+
+export async function signIn(email: string, password: string) {
+  const { error } = await client!.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+/** Crea l'account; restituisce falso se Supabase aspetta la conferma via email. */
+export async function signUp(email: string, password: string): Promise<boolean> {
+  const { data, error } = await client!.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+  if (error) throw error;
+  return data.session !== null;
+}
+
+export async function setPassword(password: string) {
+  const { error } = await client!.auth.updateUser({ password });
   if (error) throw error;
 }
 
