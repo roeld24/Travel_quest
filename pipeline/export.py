@@ -21,7 +21,6 @@ from nearby import beach_place, nearest, read_beaches, worth
 from places import deduplicate, distance, load_wikidata_ids, normalized, read_articles
 
 SPARSE = 15
-DISH_WEIGHT = 0.35
 # Quante voci di Wikidata e OpenStreetMap aggiungere al massimo a ogni città.
 SIGHTS_LIMIT = 60
 BEACHES_LIMIT = 40
@@ -123,8 +122,6 @@ def compose(job):
             place.setdefault("image", None)
             place.setdefault("wikidata", None)
             enrich(place, info.get(place["wikidata"]))
-            # I piatti nazionali sono notissimi e coprirebbero i luoghi della città.
-            place["importance"] = round(place["importance"] * DISH_WEIGHT, 1)
             places.append(place)
     gems = sorted((p for p in places if is_hidden_gem(p)), key=lambda p: -p["importance"])
     for place in gems[: min(HIDDEN_LIMIT, len(places) // 5)]:
@@ -133,7 +130,8 @@ def compose(job):
         for place in places:
             if place["position"] and distance(place["position"], position) > 8000 and "dintorni" not in place["categories"]:
                 place["categories"].append("dintorni")
-    places.sort(key=lambda p: -p["importance"])
+    # I piatti nazionali sono notissimi e coprirebbero i luoghi della città: vanno in fondo.
+    places.sort(key=lambda p: (p["kind"] == "dish", -p["importance"]))
     used, result = set(), []
     for place in places:
         place["id"] = slugged(place)
