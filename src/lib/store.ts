@@ -116,13 +116,23 @@ function enter(next: Session | null) {
   void sync(true);
 }
 
+/** Dice se l'app è stata aperta dal link nell'email, e com'è andata. */
+export let arrival: "in" | "failed" | null = null;
+
 /** Va chiamata prima di mostrare l'app: legge anche l'accesso dal link nell'email. */
 export async function startPersonal() {
   if (!client) return;
   client.auth.onAuthStateChange((_, next) => setTimeout(() => enter(next)));
   addEventListener("online", () => void sync(true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void sync(true); });
+  const hash = new URLSearchParams(location.hash.slice(1));
   await client.auth.getSession();
+  if (hash.has("access_token")) arrival = "in";
+  // Un link scaduto o già usato lascia l'errore nell'indirizzo, che la navigazione scambierebbe per una pagina.
+  if (hash.has("error_code")) {
+    arrival = "failed";
+    history.replaceState(null, "", location.pathname);
+  }
 }
 
 export async function sendLink(email: string) {

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
+import { arrival, client, usePersonal } from "../lib/store";
 import { GlobalSearch } from "./GlobalSearch";
 
 const ICONS = {
@@ -24,6 +25,36 @@ const LINKS = [
 
 function Icon({ path }: { path: string }) {
   return <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={path} /></svg>;
+}
+
+function AccountLink() {
+  const { email, sync } = usePersonal();
+  if (!client) return null;
+  if (!email) return <Link to="/impostazioni" className="grid h-12 shrink-0 place-items-center rounded-xl border border-line px-4 hover:bg-raised">Accedi</Link>;
+  const offline = sync === "offline";
+  const label = `Accesso effettuato come ${email}${offline ? ", modifiche in attesa" : ""}`;
+  return (
+    <Link to="/impostazioni" aria-label={label} title={label} className="relative grid size-12 shrink-0 place-items-center rounded-full bg-sage text-lg font-semibold text-night">
+      {email[0]!.toUpperCase()}
+      <span className={`absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-night ${offline ? "bg-coral" : "bg-ink"}`} />
+    </Link>
+  );
+}
+
+function Arrival() {
+  const { email } = usePersonal();
+  const [open, setOpen] = useState(arrival !== null);
+  if (!open || (arrival === "in" && !email)) return null;
+  return (
+    <div role="status" className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-raised py-2 pr-2 pl-4">
+      <p className="wrap-anywhere">
+        {arrival === "in"
+          ? <>Accesso effettuato come <strong>{email}</strong>. Preferiti e visite ora si salvano online.</>
+          : <>Il link è scaduto o è già stato usato. <Link to="/impostazioni" className="underline">Chiedine un altro</Link></>}
+      </p>
+      <button onClick={() => setOpen(false)} className="h-11 shrink-0 rounded-full px-4 hover:bg-deep">Chiudi</button>
+    </div>
+  );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -62,9 +93,12 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </nav>
       <header className="sticky top-0 z-20 bg-night/95 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8">
-        <GlobalSearch />
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1"><GlobalSearch /></div>
+          <AccountLink />
+        </div>
       </header>
-      <main className="mx-auto min-h-[70vh] max-w-6xl px-4 pt-3 pb-28 sm:px-8 lg:pb-12">{children}</main>
+      <main className="mx-auto min-h-[70vh] max-w-6xl px-4 pt-3 pb-28 sm:px-8 lg:pb-12"><Arrival />{children}</main>
     </div>
   );
 }
