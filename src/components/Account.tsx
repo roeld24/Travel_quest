@@ -36,14 +36,14 @@ export function Account() {
       )}
       {client && !email && (
         <form onSubmit={submit} className="mt-2">
-          <p className="mb-4 text-soft">Accedi per ritrovare preferiti e visite su ogni dispositivo. Ricevi un link via email, senza password.</p>
+          <p className="mb-4 text-soft">Accedi per ritrovare preferiti e visite su ogni dispositivo. Ricevi un link via email, senza password. Ripeti l'accesso su ogni dispositivo che usi.</p>
           <label htmlFor="login-email">Email</label>
           <div className="mt-1 flex flex-wrap gap-3">
             <input id="login-email" type="email" required autoComplete="email" value={address} onChange={(e) => setAddress(e.target.value)} className="h-11 min-w-0 flex-1 basis-60 rounded-xl border border-line bg-deep px-3" />
             <button disabled={status === "sending"} className="h-11 rounded-full bg-sage px-6 font-semibold text-night disabled:opacity-60">Invia il link</button>
           </div>
           <p role="status" className="mt-3">
-            {status === "sent" && "Controlla la posta e apri il link: verrai riportato qui."}
+            {status === "sent" && "Controlla la posta e apri il link su questo dispositivo, in questo stesso browser: l'accesso vale solo dove lo apri."}
             {status === "failed" && "Il link non è partito. Aspetta un minuto e riprova."}
           </p>
         </form>
