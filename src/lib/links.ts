@@ -8,6 +8,7 @@ const HOSTS: Record<string, [string, string]> = {
 };
 
 export function sourceLink([source, title]: SourceRef | [string, string]): { url: string; label: string } | null {
+  if (source === "openstreetmap") return { url: `https://www.openstreetmap.org/${title}`, label: "OpenStreetMap" };
   const host = HOSTS[source];
   return host ? { url: page(host[0], title), label: host[1] } : null;
 }

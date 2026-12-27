@@ -26,6 +26,11 @@ test("due luoghi con lo stesso nome in città diverse non si confondono", () => 
   expect(milan.place_key).not.toBe(como.place_key);
   expect(placeRef({ id: "Q947125", name: "Orikum" }, place("Pabc", "Q159610")).destination_id).toBe("Q159610");
 });
+test("in una località senza guida la visita resta lì, ma il luogo è lo stesso", () => {
+  const town = placeRef({ id: "G1", name: "Orikum", town: true }, place("Pabc", "Q159610"));
+  const guide = placeRef({ id: "Q159610", name: "Valona" }, place("Pabc"));
+  expect([town.destination_id, town.place_key]).toEqual(["G1", guide.place_key]);
+});
 test("accetta solo link di Google Drive", () => {
   expect(driveUrl("drive.google.com/drive/folders/abc")).toBe("https://drive.google.com/drive/folders/abc");
   expect(driveUrl("https://drive.google.com.evil.com/x")).toBeNull();

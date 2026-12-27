@@ -74,14 +74,16 @@ export const reconcile = (server: Personal, queue: Change[]) => queue.reduce(app
  * Lo stesso luogo può comparire in più destinazioni: con l'identificativo Wikidata
  * lo stato è condiviso. Gli altri identificativi sono unici solo nella destinazione.
  */
-export function placeRef(destination: { id: string; name: string }, place: Place, names?: Map<string, string>): PlaceRef {
+export function placeRef(destination: { id: string; name: string; town?: boolean }, place: Place): PlaceRef {
   const owner = place.near ?? destination.id;
+  // In una località senza guida tutto è preso dai dintorni, ma il viaggio è lì.
+  const borrowed = place.near && !destination.town;
   return {
     place_key: /^[QC]/.test(place.id) ? place.id : `${owner}:${place.id}`,
-    destination_id: owner,
+    destination_id: borrowed ? owner : destination.id,
     place_id: place.id,
     place_name: place.name,
-    destination_name: place.near ? (names?.get(place.near) ?? place.near) : destination.name,
+    destination_name: borrowed ? (place.from ?? owner) : destination.name,
   };
 }
 

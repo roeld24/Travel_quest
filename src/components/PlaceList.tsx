@@ -11,7 +11,7 @@ import { PlaceActions } from "./PlaceActions";
 type Order = "importance" | "name" | "category";
 const PAGE = 24;
 
-export function PlaceList({ destination, places, category, onCategory }: { destination: { id: string; name: string }; places: Place[]; category: string; onCategory: (c: string) => void }) {
+export function PlaceList({ destination, places, category, onCategory }: { destination: { id: string; name: string; town?: boolean }; places: Place[]; category: string; onCategory: (c: string) => void }) {
   const [text, setText] = useState("");
   const [order, setOrder] = useState<Order>("importance");
   const [status, setStatus] = useState<Status | "">("");

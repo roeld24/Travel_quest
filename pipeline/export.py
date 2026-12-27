@@ -14,11 +14,17 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 from pathlib import Path
 
+import towns
 import wikidata
 from build import HIDDEN_LIMIT, add_names, enrich, from_wikidata, is_hidden_gem
+from nearby import beach_place, nearest, read_beaches, worth
 from places import deduplicate, distance, load_wikidata_ids, normalized, read_articles
 
 SPARSE = 15
+DISH_WEIGHT = 0.35
+# Quante voci di Wikidata e OpenStreetMap aggiungere al massimo a ogni città.
+SIGHTS_LIMIT = 60
+BEACHES_LIMIT = 40
 NEIGHBOUR_METERS = 20_000
 NEIGHBOUR_LIMIT = 40
 CONTINENTS = {
@@ -106,6 +112,8 @@ def compose(job):
         add_names(place, info.get(place["wikidata"]))
     places = deduplicate(places)
     for place in places:
+        # L'unione può aver dato un identificativo Wikidata a voci che non lo avevano.
+        add_names(place, info.get(place["wikidata"]))
         enrich(place, info.get(place["wikidata"]))
     known = set()
     for dish in dishes:
@@ -115,6 +123,8 @@ def compose(job):
             place.setdefault("image", None)
             place.setdefault("wikidata", None)
             enrich(place, info.get(place["wikidata"]))
+            # I piatti nazionali sono notissimi e coprirebbero i luoghi della città.
+            place["importance"] = round(place["importance"] * DISH_WEIGHT, 1)
             places.append(place)
     gems = sorted((p for p in places if is_hidden_gem(p)), key=lambda p: -p["importance"])
     for place in gems[: min(HIDDEN_LIMIT, len(places) // 5)]:
@@ -140,7 +150,7 @@ def compact(place):
         "lang": place["lang"], "pos": place["position"], "img": place["image"], "wiki": place.get("wikipedia"),
         "imp": place["importance"], "addr": place.get("address"), "dir": place.get("directions"),
         "hours": place.get("hours"), "price": place.get("price"), "url": place.get("url"),
-        "near": place.get("near"), "src": [[s["source"], s["page"], s.get("revision")] for s in place["sources"]],
+        "near": place.get("near"), "from": place.get("from"), "src": [[s["source"], s["page"], s.get("revision")] for s in place["sources"]],
     }  # fmt: skip
     return {k: v for k, v in fields.items() if v}
 
@@ -168,7 +178,28 @@ def main(source, target, cache):
     dish_ids = wikidata.dishes(cache)
     ids = {a["wikidata"] for g in world.groups.values() for a in g if a["wikidata"]}
     ids |= {p["wikidata"] for g in world.groups.values() for a in g for p in a["places"] if p["wikidata"]}
-    info = wikidata.details(ids | {d for v in dish_ids.values() for d in v}, cache)
+    centers = {
+        key: next((a["position"] for a in group if a["position"]), None)
+        for key, group in world.groups.items()
+        if group[0]["type"] in ("city", "park") and not any(a["type"] == "country" for a in group)
+    }
+    sights = {q: s for q, s in wikidata.sights(wikidata.subclasses(cache), cache).items() if q not in ids and worth(s)}
+    around = nearest(sights.items(), centers, lambda s: s[1]["position"])
+    around = {key: sorted(found, key=lambda s: -s[1]["links"])[:SIGHTS_LIMIT] for key, found in around.items()}
+    shores = nearest(read_beaches(source / "beaches.jsonl"), centers, lambda b: b["position"])
+    ids |= {d for v in dish_ids.values() for d in v}
+    added = {q for found in around.values() for q, _ in found}
+    added |= {b["wikidata"] for found in shores.values() for b in found if b["wikidata"]}
+    print(f"{len(ids)} elementi delle guide, {len(added - ids)} aggiunti nei dintorni")
+    info = {**wikidata.details(ids, cache), **wikidata.details(added - ids, cache)}
+    extra = {}
+    for key in {*around, *shores}:
+        beaches = [beach_place(b) for b in shores.get(key, [])]
+        # Prima le spiagge note, poi quelle più vicine al centro.
+        beaches.sort(key=lambda b: (not b["wikidata"], distance(b["position"], centers[key])))
+        extra[key] = [
+            p for q, sight in around.get(key, []) if q in info and (p := from_wikidata(q, info[q], sight["categories"], "see"))
+        ] + beaches[:BEACHES_LIMIT]
     iso = {r["c"]: r["iso"] for r in wikidata.query("SELECT ?c ?iso WHERE { ?c wdt:P297 ?iso }", cache)}
     print(f"{len(world.groups)} destinazioni, {len(info)} elementi Wikidata")
 
@@ -198,8 +229,8 @@ def main(source, target, cache):
 
     grid = defaultdict(list)
     for key, group in world.groups.items():
-        for article in group:
-            for place in article["places"]:
+        for places in [*(a["places"] for a in group), extra.get(key, [])]:
+            for place in places:
                 if place["position"] and place["kind"] != "event":
                     grid[int(place["position"][0] * 5), int(place["position"][1] * 5)].append((key, place))
 
@@ -213,12 +244,12 @@ def main(source, target, cache):
             if owner != key
         ]
         found = sorted((f for f in found if f[0] < NEIGHBOUR_METERS), key=lambda f: f[0])[:NEIGHBOUR_LIMIT]
-        return [dict(place, near=owner) for _, owner, place in found]
+        return [dict(place, near=owner, **{"from": destinations[owner]["name"]}) for _, owner, place in found]
 
     def jobs():
         for key, group in world.groups.items():
             place_info = destinations[key]
-            listed = [p for a in group for p in a["places"]]
+            listed = [p for a in group for p in a["places"]] + extra.get(key, [])
             if place_info["type"] == "city" and len(listed) < SPARSE and place_info["position"]:
                 listed = listed + neighbours(key, place_info["position"])
             listed = [dict(p, sources=list(p["sources"]), categories=list(p["categories"])) for p in listed]
@@ -243,7 +274,7 @@ def main(source, target, cache):
         if item["parent"]:
             children[item["parent"]].append(key)
     shown = {}
-    counts = {key: sum(len(a["places"]) for a in group) for key, group in world.groups.items()}
+    counts = {key: sum(len(a["places"]) for a in group) + len(extra.get(key, [])) for key, group in world.groups.items()}
     by_country = defaultdict(list)
     for key, item in destinations.items():
         if item["type"] == "city" and item["country"]:
@@ -307,6 +338,36 @@ def main(source, target, cache):
             key, item["name"], item["alt"] if item["alt"] != item["name"] else None, item["type"], code,
             item["parent"], x[0] and round(x[0], 3), x[1] and round(x[1], 3), shown[key], item["links"],
         ])  # fmt: skip
+    # Località senza guida: un indice per la ricerca e uno per identificativo.
+    spots = defaultdict(list)
+    for key, item in destinations.items():
+        if item["type"] == "city" and item["position"]:
+            spots[int(item["position"][0] * 5), int(item["position"][1] * 5)].append((item["name"], item["alt"], item["position"]))
+
+    def around_spot(cells, position):
+        row, column = int(position[0] * 5), int(position[1] * 5)
+        return [x for r in range(row - 1, row + 2) for c in range(column - 2, column + 3) for x in cells.get((r, c), ())]
+
+    town_words, town_ids = defaultdict(list), defaultdict(dict)
+    found_towns = towns.without_guide(
+        towns.read_towns(source / "cities1000.txt"),
+        lambda p: around_spot(spots, p),
+        lambda p: (place["position"] for _, place in around_spot(grid, p)),
+    )
+    country_of = {code: key for key, code in iso.items() if key in destinations and destinations[key]["type"] == "country"}
+    for town in found_towns:
+        totals["località senza guida"] += 1
+        country = country_of.get(town["iso"])
+        town_ids[int(town["id"][1:]) % towns.SHARDS][town["id"]] = [
+            town["name"], town["iso"], *town["position"], country, country and destinations[country]["name"],
+        ]  # fmt: skip
+        for prefix in {bucket(w) for n in (town["name"], town["ascii"]) for w in search_words(n)}:
+            town_words[prefix].append([town["id"], town["name"], town["ascii"], town["iso"], town["population"]])
+    for prefix, entries in town_words.items():
+        entries.sort(key=lambda e: -e[4])
+        write(target / "t" / f"{prefix}.json", entries)
+    for shard, entries in town_ids.items():
+        write(target / "g" / f"{shard}.json", entries)
     summary.sort(key=lambda r: -r[9])
     write(target / "destinations.json", summary)
     write(

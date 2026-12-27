@@ -1,4 +1,4 @@
-import { loadPlaceHits, loadSummaries, type PlaceHit } from "./catalog";
+import { loadPlaceHits, loadSummaries, loadTownHits, type PlaceHit, type TownHit } from "./catalog";
 import type { Summary } from "./types";
 
 /** Stesse regole di `normalized` nell'importazione, così gli indici combaciano. */
@@ -22,13 +22,13 @@ function destinationScore(query: string, item: Summary): number {
   return exact + item.links;
 }
 
-export interface SearchResults { destinations: Summary[]; places: { hit: PlaceHit; where?: Summary }[] }
+export interface SearchResults { destinations: Summary[]; towns: TownHit[]; places: { hit: PlaceHit; where?: Summary }[] }
 
 export async function search(text: string): Promise<SearchResults> {
   const query = words(text);
-  if (!query.length || query.join("").length < 2) return { destinations: [], places: [] };
+  if (!query.length || query.join("").length < 2) return { destinations: [], towns: [], places: [] };
   const key = query.filter((w) => w.length > 2).sort((a, b) => b.length - a.length)[0];
-  const [all, hits] = await Promise.all([loadSummaries(), key ? loadPlaceHits(bucket(key)) : []]);
+  const [all, hits, townHits] = await Promise.all([loadSummaries(), key ? loadPlaceHits(bucket(key)) : [], key ? loadTownHits(bucket(key)) : []]);
   const joined = query.join(" ");
   const destinations = all
     .filter((d) => d.type !== "continent" && matches(query, `${d.name} ${d.alt ?? ""}`))
@@ -36,5 +36,7 @@ export async function search(text: string): Promise<SearchResults> {
     .slice(0, 6);
   const found = hits.filter(([name, , , , , names]) => matches(query, `${name} ${names}`)).slice(0, 12);
   const byId = new Map(all.map((d) => [d.id, d]));
-  return { destinations, places: found.map((hit) => ({ hit, where: byId.get(hit[2]) })) };
+  // Le località senza guida sono tante: si mostrano solo se il nome inizia come il testo cercato.
+  const towns = townHits.filter(([, name, ascii]) => [name, ascii].some((n) => words(n).join(" ").startsWith(joined))).slice(0, 4);
+  return { destinations, towns, places: found.map((hit) => ({ hit, where: byId.get(hit[2]) })) };
 }

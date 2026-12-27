@@ -68,6 +68,7 @@ function Content({ item }: { item: Destination }) {
         </div>
       </header>
 
+      {item.town && <p className="mt-7 max-w-3xl text-lg leading-relaxed">Nessuna guida descrive {item.name}. Qui trovi i luoghi entro 15 km, presi dalle destinazioni vicine.</p>}
       {item.description && <p lang={item.lang} className="mt-7 max-w-3xl text-lg leading-relaxed">{item.description}</p>}
       <p className="mt-3 text-sm text-soft">
         {item.guides?.map(sourceLink).filter((l) => l !== null).map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="mr-4 underline">{l.label}</a>)}
@@ -92,7 +93,7 @@ function Content({ item }: { item: Destination }) {
 
       {item.places.length > 0 && (
         <Section title="Cose da vedere e da fare">
-          {near > 0 && <p className="mb-4 text-soft">Questa località è piccola: {near === 1 ? "una voce arriva" : `${near} voci arrivano`} dalle guide delle località vicine.</p>}
+          {near > 0 && !item.town && <p className="mb-4 text-soft">Questa località è piccola: {near === 1 ? "una voce arriva" : `${near} voci arrivano`} dalle guide delle località vicine.</p>}
           {item.position && points.length > 0 && (
             <div className="mb-6">
               {showMap ? <MapView points={points} center={item.position} zoom={ZOOM[item.type]} className="h-96" /> : null}

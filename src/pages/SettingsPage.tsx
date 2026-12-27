@@ -8,7 +8,7 @@ const SOURCES = [
   ["Wikidata", "https://www.wikidata.org", "Nomi, posizioni, notorietà e piatti tipici", "CC0"],
   ["Wikimedia Commons", "https://commons.wikimedia.org", "Fotografie, con autore e licenza nella pagina di ogni immagine", "Varia per immagine"],
   ["GeoNames", "https://www.geonames.org", "Paesi e continenti", "CC BY 4.0"],
-  ["OpenStreetMap e OpenFreeMap", "https://www.openstreetmap.org/copyright", "Mappe", "ODbL"],
+  ["OpenStreetMap e OpenFreeMap", "https://www.openstreetmap.org/copyright", "Mappe e spiagge", "ODbL"],
 ];
 
 export function SettingsPage() {

@@ -36,7 +36,7 @@ export function GlobalSearch() {
     if (next) { event.preventDefault(); next.focus(); }
   }
 
-  const empty = results && !results.destinations.length && !results.places.length;
+  const empty = results && !results.destinations.length && !results.towns.length && !results.places.length;
   const row = "flex min-h-12 items-center justify-between gap-4 rounded-lg px-3 py-2 hover:bg-raised focus-visible:bg-raised";
   return (
     <div ref={box} className="relative mx-auto max-w-6xl" onKeyDown={onKeyDown} role="search">
@@ -59,6 +59,12 @@ export function GlobalSearch() {
             <Link key={d.id} to={`/d/${d.id}`} className={row}>
               <span className="font-semibold">{flag(d.iso)} {d.name}</span>
               <span className="shrink-0 text-sm text-soft">{TYPES[d.type]}</span>
+            </Link>
+          ))}
+          {results?.towns.map(([id, name, , iso]) => (
+            <Link key={id} to={`/d/${id}`} className={row}>
+              <span className="font-semibold">{flag(iso)} {name}</span>
+              <span className="shrink-0 text-sm text-soft">Località</span>
             </Link>
           ))}
           {results?.places.map(({ hit, where }) => (

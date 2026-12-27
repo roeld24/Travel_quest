@@ -55,7 +55,16 @@ export function progress(visited: string[], summaries: Summary[]): Progress {
   }
   return result;
 }
+/** Le località senza guida non sono nell'elenco generale: contano come città e poi si risale dal livello sopra. */
 export const useProgress = (visited: string[]) => {
-  const { data } = useAsync(visited.length ? loadSummaries : async () => [] as Summary[], visited.length ? "summaries" : "no-summaries");
-  return useMemo(() => (data ? progress(visited, data) : undefined), [data, visited]);
+  const { data } = useAsync(async () => {
+    if (!visited.length) return progress([], []);
+    const towns = visited.filter((id) => /^G\d/.test(id));
+    const [summaries, files] = await Promise.all([loadSummaries(), Promise.all(towns.map((id) => loadDestination(id).catch(() => null)))]);
+    const above = files.map((f) => f?.trail.at(-1)?.[0]).filter((id) => id !== undefined);
+    const result = progress([...visited, ...above], summaries);
+    towns.forEach((id) => result.cities.add(id));
+    return result;
+  }, `progress:${visited.join()}`);
+  return data;
 };

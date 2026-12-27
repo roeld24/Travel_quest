@@ -5,7 +5,7 @@ App personale per esplorare il mondo: un catalogo di luoghi, esperienze e piatti
 ## Come funziona
 
 - `src/` contiene il sito in React e TypeScript, pubblicato su GitHub Pages.
-- `pipeline/` costruisce il catalogo da Wikivoyage, Wikidata e GeoNames e lo salva in file JSON.
+- `pipeline/` costruisce il catalogo da Wikivoyage, Wikidata, OpenStreetMap e GeoNames e lo salva in file JSON.
 - `.github/workflows/publish.yml` esegue i test, compila e pubblica a ogni push su `main`. Il 3 di ogni mese ricostruisce il catalogo.
 
 Il catalogo non sta nella cronologia del codice: si trova nella release `catalog` del repository.
@@ -31,7 +31,7 @@ Da **Impostazioni** si possono esportare i dati in JSON o CSV e importare un bac
 
 ```bash
 npm install
-bash pipeline/run.sh /tmp/data public/catalog /tmp/wikidata   # la prima volta scarica circa 200 MB
+bash pipeline/run.sh /tmp/data public/catalog /tmp/wikidata   # la prima volta scarica circa 200 MB e dura circa un'ora
 npm run dev
 ```
 
@@ -39,4 +39,4 @@ Controlli: `npm test`, `npm run typecheck`, `python3 -m unittest discover -s pip
 
 ## Fonti e licenze
 
-Testi di Wikivoyage (CC BY-SA 4.0), dati di Wikidata (CC0) e GeoNames (CC BY 4.0), foto di Wikimedia Commons con la licenza indicata nella pagina di ogni immagine, mappe di OpenFreeMap con dati OpenStreetMap (ODbL).
+Testi di Wikivoyage (CC BY-SA 4.0), dati di Wikidata (CC0) e GeoNames (CC BY 4.0), spiagge di OpenStreetMap (ODbL), foto di Wikimedia Commons con la licenza indicata nella pagina di ogni immagine, mappe di OpenFreeMap con dati OpenStreetMap (ODbL).

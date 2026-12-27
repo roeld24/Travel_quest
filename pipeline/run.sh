@@ -18,5 +18,8 @@ for lang in it en; do
   [ -s "$data/$lang.jsonl" ] || python3 "$here/extract_dump.py" "$data/$lang.xml.bz2" "$data/$lang.jsonl"
 done
 fetch "https://download.geonames.org/export/dump/countryInfo.txt" "$data/countryInfo.txt"
+fetch "https://download.geonames.org/export/dump/cities1000.zip" "$data/cities1000.zip"
+[ -s "$data/cities1000.txt" ] || python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("cities1000.txt", sys.argv[2])' "$data/cities1000.zip" "$data"
+[ -s "$data/beaches.jsonl" ] || python3 "$here/osm.py" "$data/beaches.jsonl"
 
 PYTHONUNBUFFERED=1 python3 "$here/export.py" "$data" "$target" "$cache"

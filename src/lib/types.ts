@@ -19,6 +19,8 @@ export interface Place {
   url?: string;
   /** Destinazione da cui proviene, se il luogo è di una località vicina. */
   near?: string;
+  /** Nome di quella destinazione. */
+  from?: string;
   /** Aggiunto a mano: vive nei dati personali e non nel catalogo. */
   custom?: boolean;
   src: SourceRef[];
@@ -48,6 +50,8 @@ export interface Destination {
   children: DestinationCard[];
   top: DestinationCard[];
   places: Place[];
+  /** Senza guida propria: i luoghi vengono dalle destinazioni vicine. */
+  town?: boolean;
 }
 
 export interface Country {

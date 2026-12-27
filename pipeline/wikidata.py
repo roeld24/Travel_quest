@@ -1,10 +1,12 @@
 """Interrogazioni a Wikidata, con cache su disco e rispetto dei limiti del servizio."""
 import hashlib
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from wikitext import coordinate
@@ -103,10 +105,9 @@ def sights(classes, cache, min_links=3, size=150):
         values = " ".join(f"wd:{c}" for c in group)
         try:
             rows = query(
-                f"""SELECT ?item ?class ?links ?lat ?lon WHERE {{
+                f"""SELECT ?item ?class ?links ?point WHERE {{
   VALUES ?class {{ {values} }}
-  ?item wdt:P31 ?class; wikibase:sitelinks ?links; p:P625/psv:P625 ?node.
-  ?node wikibase:geoLatitude ?lat; wikibase:geoLongitude ?lon.
+  ?item wdt:P31 ?class; wikibase:sitelinks ?links; wdt:P625 ?point.
   FILTER(?links >= {min_links}) FILTER NOT EXISTS {{ ?item wdt:P576|wdt:P582 ?ended }} }}""",
                 cache,
                 attempts=3,
@@ -119,7 +120,9 @@ def sights(classes, cache, min_links=3, size=150):
             collect(group[len(group) // 2 :])
             return
         for row in rows:
-            position = coordinate(row["lat"], row["lon"])
+            # Le posizioni su altri pianeti hanno un prefisso diverso e si scartano.
+            point = re.fullmatch(r"Point\((\S+) (\S+)\)", row["point"])
+            position = point and coordinate(point[2], point[1])
             if not position:
                 continue
             item = found.setdefault(row["item"], {"categories": [], "links": int(row["links"]), "position": position})
@@ -134,9 +137,10 @@ def sights(classes, cache, min_links=3, size=150):
 def details(ids, cache, size=300):
     """Nomi, descrizioni, notorietà, posizione, immagine e pagine Wikipedia."""
     ids, result = sorted(set(ids)), {}
-    for start in range(0, len(ids), size):
+
+    def ask(start):
         values = " ".join(f"wd:{q}" for q in ids[start : start + size])
-        rows = query(
+        return query(
             f"""SELECT ?item ?links (SAMPLE(?it_) AS ?it) (SAMPLE(?en_) AS ?en) (SAMPLE(?dit_) AS ?dit) (SAMPLE(?den_) AS ?den)
  (SAMPLE(?img_) AS ?img) (SAMPLE(?lat_) AS ?lat) (SAMPLE(?lon_) AS ?lon) (SAMPLE(?wit_) AS ?wit) (SAMPLE(?wen_) AS ?wen) WHERE {{
   VALUES ?item {{ {values} }}
@@ -152,7 +156,10 @@ def details(ids, cache, size=300):
 }} GROUP BY ?item ?links""",
             cache,
         )
-        for row in rows:
+
+    # Il servizio accetta fino a cinque richieste insieme per indirizzo.
+    with ThreadPoolExecutor(4) as pool:
+        for row in (r for rows in pool.map(ask, range(0, len(ids), size)) for r in rows):
             image = row.get("img")
             result[row["item"]] = {
                 "links": int(row["links"]),

@@ -1,6 +1,8 @@
 import unittest
 
+import towns
 from categories import categorize
+from nearby import nearest
 from places import deduplicate, normalized
 from wikitext import find_templates, plain
 
@@ -40,6 +42,20 @@ class PlacesTest(unittest.TestCase):
 
     def test_different_wikidata_is_never_merged(self):
         self.assertEqual(len(deduplicate([place("Duomo", "Q1"), place("Duomo", "Q2")])), 2)
+
+
+class NearbyTest(unittest.TestCase):
+    def test_each_item_goes_once_to_the_closest_destination(self):
+        centers = {"valona": [40.466, 19.489], "himara": [40.101, 19.744], "senza": None}
+        items = [[40.33, 19.47], [40.12, 19.72], [45.0, 9.0]]
+        result = nearest(items, centers, lambda p: p)
+        self.assertEqual(result["himara"], [items[1]])
+        self.assertNotIn(items[2], [i for found in result.values() for i in found])
+
+    def test_town_with_its_own_guide_is_skipped(self):
+        town = {"id": "G1", "names": {"himare"}, "position": [40.10, 19.74]}
+        self.assertTrue(towns.is_covered(town, [("Himara", "Himarë", [40.13, 19.74])]))
+        self.assertFalse(towns.is_covered(town, [("Valona", "Vlorë", [40.13, 19.74])]))
 
 
 class CategoriesTest(unittest.TestCase):
