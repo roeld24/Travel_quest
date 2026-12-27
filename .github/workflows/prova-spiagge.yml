@@ -1,0 +1,15 @@
+name: Prova spiagge
+on:
+  push:
+    branches: [prova-spiagge]
+permissions:
+  contents: read
+jobs:
+  beaches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 pipeline/osm.py osm-beaches.jsonl
+      - uses: actions/upload-artifact@v4
+        with: { name: beaches, path: osm-beaches.jsonl, retention-days: 3 }
