@@ -4,4 +4,4 @@
  * Non inserire mai qui la chiave segreta o `service_role`.
  */
 export const SUPABASE_URL = "https://gygmwsmdmpdxdjdrfhuy.supabase.co";
-export const SUPABASE_KEY = "";
+export const SUPABASE_KEY = "sb_publishable__4xbwrPntIIPS_dkQ8e9CA_dK8_WH7F";
