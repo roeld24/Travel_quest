@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #0f1a19;
+  --color-deep: #162624;
+  --color-raised: #1f3431;
+  --color-line: #35504b;
+  --color-ink: #f1f5ec;
+  --color-soft: #b3c6bc;
+  --color-sage: #a9cba4;
+  --color-coral: #ff8f6b;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Young Serif", Georgia, serif;
+}
+
+:root { color-scheme: dark; }
+body { background: var(--color-night); color: var(--color-ink); font-family: var(--font-sans); }
+h1, .display { font-family: var(--font-display); }
+:focus-visible { outline: 3px solid var(--color-coral); outline-offset: 2px; }
+button { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.maplibregl-popup-content { background: var(--color-raised) !important; color: var(--color-ink); border-radius: 10px !important; }
+.maplibregl-popup-tip { border-top-color: var(--color-raised) !important; border-bottom-color: var(--color-raised) !important; }

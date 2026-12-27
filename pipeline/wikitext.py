@@ -111,6 +111,7 @@ def plain(text):
     text = re.sub(r"\[\[(?:[^\[\]|]*\|)?([^\[\]|]*)\]\]", r"\1", text)
     text = re.sub(r"\[(?:https?:)?//\S+\s+([^\]]*)\]", r"\1", text)
     text = re.sub(r"\[(?:https?:)?//\S+\]", "", text)
+    text = re.sub(r"\n[:*#;]+\s*", "\n", text)
     text = re.sub(r"<br\s*/?>", " ", text, flags=re.I)
     text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"'{2,}", "", text)

@@ -166,7 +166,7 @@ def main(source, target, cache):
     world = World(languages)
     countries = load_countries(source / "countryInfo.txt")
     dish_ids = wikidata.dishes(cache)
-    ids = {k for k in world.groups if k.startswith("Q")}
+    ids = {a["wikidata"] for g in world.groups.values() for a in g if a["wikidata"]}
     ids |= {p["wikidata"] for g in world.groups.values() for a in g for p in a["places"] if p["wikidata"]}
     info = wikidata.details(ids | {d for v in dish_ids.values() for d in v}, cache)
     iso = {r["c"]: r["iso"] for r in wikidata.query("SELECT ?c ?iso WHERE { ?c wdt:P297 ?iso }", cache)}
@@ -232,7 +232,9 @@ def main(source, target, cache):
                 dishes += [d for q in own[:limit] if (d := from_wikidata(q, info[q], ["piatti"], "dish"))]
                 level = world.parent(level) if level != place_info["country"] else None
             needed = {p["wikidata"] for p in [*listed, *dishes] if p.get("wikidata")}
-            yield key, place_info["position"], listed, dishes, {q: info[q] for q in needed if q in info}
+            # Solo per le città ha senso dire che un luogo è nei dintorni.
+            center = place_info["position"] if place_info["type"] == "city" else None
+            yield key, center, listed, dishes, {q: info[q] for q in needed if q in info}
 
     if target.exists():
         shutil.rmtree(target)
@@ -240,11 +242,39 @@ def main(source, target, cache):
     for key, item in destinations.items():
         if item["parent"]:
             children[item["parent"]].append(key)
-    counts = {}
+    shown = {}
+    counts = {key: sum(len(a["places"]) for a in group) for key, group in world.groups.items()}
+    by_country = defaultdict(list)
+    for key, item in destinations.items():
+        if item["type"] == "city" and item["country"]:
+            by_country[item["country"]].append(key)
+
+    def cards(keys):
+        """Dati essenziali per mostrare altre destinazioni senza aprirne i file."""
+        fields = [(destinations[k], counts[k]) for k in keys]
+        fields.sort(key=lambda f: -f[0]["links"])
+        return [
+            {k: v for k, v in {"id": d["id"], "name": d["name"], "type": d["type"], "img": d["image"], "n": n}.items() if v}
+            for d, n in fields
+        ]
+
+    def trail(key):
+        """Livelli superiori, dal Paese in giù."""
+        if destinations[key]["type"] == "country":
+            return []
+        result, seen, level = [], {key}, destinations[key]["parent"]
+        while level and level not in seen and destinations[level]["type"] != "continent":
+            seen.add(level)
+            result.insert(0, [level, destinations[level]["name"]])
+            if level == destinations[key]["country"]:
+                break
+            level = destinations[level]["parent"]
+        return result
+
     with ProcessPoolExecutor(4) as pool:
         for key, places in pool.map(compose, jobs(), chunksize=50):
             item = destinations[key]
-            counts[key] = len(places)
+            shown[key] = len(places)
             totals["luoghi"] += sum(not p.get("near") and p["kind"] != "dish" for p in places)
             code = iso.get(item["country"])
             write(
@@ -252,7 +282,9 @@ def main(source, target, cache):
                 {
                     **{k: v for k, v in item.items() if v and k != "links"},
                     "iso": code,
-                    "children": children.get(key, []),
+                    "trail": trail(key),
+                    "children": cards(children.get(key, [])),
+                    "top": cards(by_country.get(key, []))[:24],
                     "places": [compact(p) for p in places],
                 },
             )
@@ -273,7 +305,7 @@ def main(source, target, cache):
         code = iso.get(item["country"])
         summary.append([
             key, item["name"], item["alt"] if item["alt"] != item["name"] else None, item["type"], code,
-            item["parent"], x[0] and round(x[0], 3), x[1] and round(x[1], 3), counts[key], item["links"],
+            item["parent"], x[0] and round(x[0], 3), x[1] and round(x[1], 3), shown[key], item["links"],
         ])  # fmt: skip
     summary.sort(key=lambda r: -r[9])
     write(target / "destinations.json", summary)
@@ -289,9 +321,18 @@ def main(source, target, cache):
             if item["type"] == "country"
         ],
     )  # fmt: skip
+    # In evidenza: la città più nota di ogni Paese, tra quelle con molte cose da fare.
+    famous = {}
+    for card in cards(k for k, d in destinations.items() if d["type"] == "city" and d["image"] and counts[k] >= 60):
+        famous.setdefault(destinations[card["id"]]["country"], card)
     write(
         target / "meta.json",
-        {"built": date.today().isoformat(), "destinations": len(destinations), "places": totals["luoghi"]},
+        {
+            "built": date.today().isoformat(),
+            "destinations": len(destinations),
+            "places": totals["luoghi"],
+            "featured": list(famous.values())[:12],
+        },
     )
     print(dict(totals), Counter(d["type"] for d in destinations.values()), "senza Paese",
           sum(not d["country"] for d in destinations.values()))  # fmt: skip
