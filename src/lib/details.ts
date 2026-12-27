@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { loadDestination, loadSummaries } from "./catalog";
+import { ITALIAN_REGIONS, type Location, locate } from "./locations";
 import { customAsPlace, type Personal } from "./personal";
 import type { Destination, Place, Summary } from "./types";
 import { useAsync } from "./useAsync";
 
 type Saved = { place_key: string; destination_id: string; place_id: string; place_name: string; destination_name: string };
-export interface Detailed<T> { row: T; place: Place; city: string; country: string | null }
+const UNKNOWN: Location = { city: "", country: null, region: null };
+export interface Detailed<T> { row: T; place: Place; city: string; country: string | null; region: string | null }
 
 /** Completa le righe personali con i dati del catalogo, che resta l'unica copia. */
 export function useDetails<T extends Saved>(rows: T[], data: Personal): Detailed<T>[] | undefined {
@@ -24,8 +26,7 @@ export function useDetails<T extends Saved>(rows: T[], data: Personal): Detailed
       return {
         row,
         place: place ?? { id: row.place_id, name: row.place_name, cat: [], src: [] },
-        city: file?.name ?? row.destination_name,
-        country: file ? (file.type === "country" ? file.name : (file.trail[0]?.[1] ?? null)) : null,
+        ...(file ? locate(file) : { ...UNKNOWN, city: row.destination_name }),
       };
     });
   }, [loaded.data, rows, data.custom_places]);
@@ -43,10 +44,10 @@ export function progress(visited: string[], summaries: Summary[]): Progress {
     for (let item = byId.get(id); item && !seen.has(item.id); item = item.parent ? byId.get(item.parent) : undefined) {
       seen.add(item.id);
       if (item.type === "city") result.cities.add(item.id);
-      if (item.type === "region") region = item.id;
+      if (item.type === "region" && !(region && ITALIAN_REGIONS.has(region))) region = item.id;
       if (item.type === "country") {
         result.countries.add(item.id);
-        // La regione che conta è quella più ampia, subito sotto il Paese.
+        // Conta la regione più ampia, subito sotto il Paese; in Italia quella amministrativa.
         if (region) result.regions.add(region);
         break;
       }

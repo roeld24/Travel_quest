@@ -21,8 +21,7 @@ export function VisitForm({ visit }: { visit: Visit }) {
       }}
     >
       <h2 className="text-xl font-semibold">La tua visita</h2>
-      <div className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
-        <label className="block">Data<input id="visit-date" type="date" value={draft.visited_on ?? ""} onChange={(e) => change({ visited_on: e.target.value || null })} className={field} /></label>
+      <div className="mt-4">
         <fieldset>
           <legend>Voto</legend>
           <div className="mt-1 flex">

@@ -95,6 +95,42 @@ def nearby(position, radius_km, classes, cache, min_links=2):
     return found
 
 
+def sights(classes, cache, min_links=3, size=150):
+    """Luoghi di interesse di tutto il mondo: identificativo -> categorie, notorietà e posizione."""
+    found = {}
+
+    def collect(group):
+        values = " ".join(f"wd:{c}" for c in group)
+        try:
+            rows = query(
+                f"""SELECT ?item ?class ?links ?lat ?lon WHERE {{
+  VALUES ?class {{ {values} }}
+  ?item wdt:P31 ?class; wikibase:sitelinks ?links; p:P625/psv:P625 ?node.
+  ?node wikibase:geoLatitude ?lat; wikibase:geoLongitude ?lon.
+  FILTER(?links >= {min_links}) FILTER NOT EXISTS {{ ?item wdt:P576|wdt:P582 ?ended }} }}""",
+                cache,
+                attempts=3,
+            )
+        except (OSError, ValueError):
+            # Troppi risultati in una volta: si riprova con metà delle classi.
+            if len(group) == 1:
+                raise
+            collect(group[: len(group) // 2])
+            collect(group[len(group) // 2 :])
+            return
+        for row in rows:
+            position = coordinate(row["lat"], row["lon"])
+            if not position:
+                continue
+            item = found.setdefault(row["item"], {"categories": [], "links": int(row["links"]), "position": position})
+            item["categories"] += [c for c in classes[row["class"]] if c not in item["categories"]]
+
+    ordered = sorted(classes)
+    for start in range(0, len(ordered), size):
+        collect(ordered[start : start + size])
+    return found
+
+
 def details(ids, cache, size=300):
     """Nomi, descrizioni, notorietà, posizione, immagine e pagine Wikipedia."""
     ids, result = sorted(set(ids)), {}

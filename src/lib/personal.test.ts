@@ -31,6 +31,10 @@ test("accetta solo link di Google Drive", () => {
   expect(driveUrl("https://drive.google.com.evil.com/x")).toBeNull();
   expect(driveUrl("javascript:alert(1)")).toBeNull();
 });
+test("dal backup entrano solo anni validi", () => {
+  const trips = { Q220: { destination_id: "Q220", years: [2019, 2023] }, Q90: { destination_id: "Q90", years: ["x"] } };
+  expect(parseBackup(JSON.stringify({ app: "my-travel-quest", data: { trips } })).map((c) => c.key)).toEqual(["Q220"]);
+});
 test("rifiuta un file che non è un backup", () => {
   expect(() => parseBackup("{}")).toThrow();
   expect(parseBackup(JSON.stringify({ app: "my-travel-quest", data: { visits: { Q1: { place_key: "Q1" } } } }))).toHaveLength(1);

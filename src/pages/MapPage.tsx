@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { MapView } from "../components/MapView";
 import { Failure } from "../components/Status";
 import { loadSummaries } from "../lib/catalog";
-import { todoList } from "../lib/personal";
+import { todoList, visitedDestinations } from "../lib/personal";
 import { usePersonal } from "../lib/store";
 import { useAsync } from "../lib/useAsync";
 
@@ -12,7 +12,7 @@ export function MapPage() {
   const { data, error, retry } = useAsync(loadSummaries, "summaries");
   const { data: personal } = usePersonal();
   const [mine, setMine] = useState(false);
-  const visited = useMemo(() => new Set(Object.values(personal.visits).map((v) => v.destination_id)), [personal]);
+  const visited = useMemo(() => new Set(visitedDestinations(personal)), [personal]);
   const todo = useMemo(() => new Set(todoList(personal).map((f) => f.destination_id)), [personal]);
   const points = useMemo(
     () => (data ?? []).filter((d) => visited.has(d.id) || todo.has(d.id) || (!mine && d.count > 0 && (d.type === "city" || d.type === "park"))).filter((d) => d.lat !== null && d.lon !== null)

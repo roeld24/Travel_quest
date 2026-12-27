@@ -12,7 +12,7 @@ export function toggleFavorite(ref: Ref) {
   else save("favorites", { ...ref, priority: 2, created_at: new Date().toISOString() });
 }
 export function markVisited(ref: Ref) {
-  save("visits", { ...ref, visited_on: today(), rating: null, comment: null, notes: null, created_at: new Date().toISOString() });
+  save("visits", { ...ref, rating: null, comment: null, notes: null, created_at: new Date().toISOString() });
 }
 const pick = ({ place_key, destination_id, place_id, place_name, destination_name }: Ref): Ref => ({ place_key, destination_id, place_id, place_name, destination_name });
 

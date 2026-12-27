@@ -18,7 +18,7 @@ Per ricostruire il catalogo quando vuoi: **Actions → Pubblica il sito → Run 
 
 ## Dati personali e Supabase
 
-Preferiti, visite, link di Google Drive e luoghi aggiunti a mano si salvano prima sul dispositivo e poi, dopo l'accesso, su Supabase. Senza Supabase il sito funziona lo stesso, ma i dati restano su quel dispositivo.
+Preferiti, visite, anni dei viaggi, link di Google Drive e luoghi aggiunti a mano si salvano prima sul dispositivo e poi, dopo l'accesso, su Supabase. Senza Supabase il sito funziona lo stesso, ma i dati restano su quel dispositivo.
 
 1. In **SQL Editor** esegui il contenuto di `supabase/schema.sql`. Si può ripetere senza perdere dati.
 2. In **Authentication → URL Configuration** imposta come **Site URL** `https://roeld24.github.io/Travel_quest/`.

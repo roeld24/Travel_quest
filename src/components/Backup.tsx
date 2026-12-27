@@ -22,10 +22,10 @@ async function csv() {
   const lines = await Promise.all(rows.map(async (row) => {
     const place = (await loadDestination(row.destination_id).catch(() => null))?.places.find((p) => p.id === row.place_id);
     const visit = data.visits[row.place_key];
-    return [row.place_name, row.destination_name, categoryLabel(place?.cat[0] ?? data.custom_places[row.place_id]?.category ?? ""), statusOf(data, row.place_key) === "visited" ? "Visitato" : "Da vedere", visit?.visited_on, visit?.rating, visit?.comment, visit?.notes].map(cell).join(",");
+    return [row.place_name, row.destination_name, categoryLabel(place?.cat[0] ?? data.custom_places[row.place_id]?.category ?? ""), statusOf(data, row.place_key) === "visited" ? "Visitato" : "Da vedere", data.trips[row.destination_id]?.years.join(" "), visit?.rating, visit?.comment, visit?.notes].map(cell).join(",");
   }));
   // Il primo carattere fa riconoscere gli accenti a Excel.
-  return `\uFEFF${["Luogo,Destinazione,Categoria,Stato,Data,Voto,Commento,Note", ...lines].join("\r\n")}`;
+  return `\uFEFF${["Luogo,Destinazione,Categoria,Stato,Anni,Voto,Commento,Note", ...lines].join("\r\n")}`;
 }
 
 export function Backup() {

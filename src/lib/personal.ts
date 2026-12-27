@@ -9,13 +9,14 @@ interface PlaceRef {
 }
 export interface Favorite extends PlaceRef { priority: number; created_at: string }
 export interface Visit extends PlaceRef {
-  visited_on: string | null;
   rating: number | null;
   comment: string | null;
   notes: string | null;
   created_at: string;
 }
 export interface DriveLink { destination_id: string; destination_name: string; url: string }
+/** Anni dei viaggi in una destinazione; un anno ripetuto vale due viaggi. */
+export interface Trip { destination_id: string; destination_name: string; years: number[] }
 export interface CustomPlace {
   place_id: string;
   destination_id: string;
@@ -32,15 +33,24 @@ export interface Personal {
   favorites: Record<string, Favorite>;
   visits: Record<string, Visit>;
   drive_links: Record<string, DriveLink>;
+  trips: Record<string, Trip>;
   custom_places: Record<string, CustomPlace>;
 }
 export type Table = keyof Personal;
 export type Row<T extends Table> = Personal[T][string];
 
 /** Campo che identifica una riga in ogni tabella. */
-export const KEYS = { favorites: "place_key", visits: "place_key", drive_links: "destination_id", custom_places: "place_id" } as const;
+export const KEYS = { favorites: "place_key", visits: "place_key", drive_links: "destination_id", trips: "destination_id", custom_places: "place_id" } as const;
 export const TABLES = Object.keys(KEYS) as Table[];
-export const emptyPersonal = (): Personal => ({ favorites: {}, visits: {}, drive_links: {}, custom_places: {} });
+export const emptyPersonal = (): Personal => ({ favorites: {}, visits: {}, drive_links: {}, trips: {}, custom_places: {} });
+
+/** Gli anni validi, in ordine. */
+export const validYears = (years: unknown): number[] =>
+  Array.isArray(years) ? years.filter((y) => Number.isInteger(y) && y >= 1900 && y <= 2200).slice(0, 200).sort((a, b) => a - b) : [];
+
+/** Destinazioni in cui la persona è stata: per un luogo visitato o per un anno segnato. */
+export const visitedDestinations = (data: Personal) =>
+  [...new Set([...Object.values(data.visits), ...Object.values(data.trips)].map((r) => r.destination_id))].sort();
 
 /** Modifica non ancora arrivata al server; `row` nullo significa cancellazione. */
 export interface Change { table: Table; key: string; row: object | null }
@@ -119,6 +129,7 @@ export function parseBackup(text: string): Change[] {
       const key = row?.[KEYS[table]];
       if (typeof key !== "string") return [];
       if (table === "drive_links" && driveUrl(String(row.url)) === null) return [];
+      if (table === "trips" && !validYears(row.years).length) return [];
       return [{ table, key, row }];
     }),
   );

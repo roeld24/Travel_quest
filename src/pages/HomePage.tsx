@@ -4,7 +4,7 @@ import { DestinationGrid } from "../components/DestinationGrid";
 import { loadMeta, loadSummaries } from "../lib/catalog";
 import { recentDestinations } from "../lib/recent";
 import { useProgress } from "../lib/details";
-import { todoList } from "../lib/personal";
+import { todoList, visitedDestinations } from "../lib/personal";
 import { usePersonal } from "../lib/store";
 import { useAsync } from "../lib/useAsync";
 
@@ -14,9 +14,9 @@ function Stats() {
   const { data } = usePersonal();
   const visits = useMemo(() => Object.values(data.visits), [data.visits]);
   const todo = todoList(data).length;
-  const reached = useProgress(useMemo(() => visits.map((v) => v.destination_id), [visits]));
-  if (!visits.length && !todo) return <p className="mt-8 text-lg text-soft">Tocca il cuore su un luogo per metterlo nella Bucket List, o la spunta se l'hai già visitato. I tuoi progressi compariranno qui.</p>;
-  const percent = Math.round((100 * visits.length) / (visits.length + todo));
+  const reached = useProgress(useMemo(() => visitedDestinations(data), [data]));
+  if (!visits.length && !todo && !Object.keys(data.trips).length) return <p className="mt-8 text-lg text-soft">Tocca il cuore su un luogo per metterlo nella Bucket List, o la spunta se l'hai già visitato. I tuoi progressi compariranno qui.</p>;
+  const percent = Math.round((100 * visits.length) / (visits.length + todo || 1));
   const figures: [string, number | string, string][] = [
     ["Paesi visitati", reached?.countries.size ?? "…", "/visitati"], ["Regioni esplorate", reached?.regions.size ?? "…", "/visitati"],
     ["Città visitate", reached?.cities.size ?? "…", "/visitati"], ["Attività completate", visits.length, "/visitati"], ["Da fare", todo, "/bucket-list"], ["Completamento", `${percent}%`, "/bucket-list"],

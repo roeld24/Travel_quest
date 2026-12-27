@@ -34,8 +34,8 @@ def add_names(place, info):
     if not info:
         return
     names = {*(place.get("names") or []), place["name"], info["it"], info["en"]} - {None}
-    only_english = all(s["source"] == "enwikivoyage" for s in place["sources"])
-    if only_english and place["kind"] == "see" and info["it"]:
+    # Il nome viene dalla prima fonte: se è la guida inglese, l'etichetta italiana è migliore.
+    if place["sources"][0]["source"] == "enwikivoyage" and place["kind"] == "see" and info["it"]:
         place["name"] = info["it"][0].upper() + info["it"][1:]
     place["names"] = sorted(names - {place["name"]})
 

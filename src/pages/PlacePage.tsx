@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { MapView } from "../components/MapView";
 import { Photo } from "../components/Photo";
 import { PlaceActions } from "../components/PlaceActions";
+import { TripYears } from "../components/TripYears";
 import { VisitForm } from "../components/VisitForm";
 import { Failure, Loading } from "../components/Status";
 import { loadDestination } from "../lib/catalog";
@@ -57,6 +58,7 @@ export function PlacePage() {
             {place.pos && <a className={link} href={mapsLink(place.pos)} target="_blank" rel="noreferrer">Apri in OpenStreetMap</a>}
           </p>
           {visit && <VisitForm key={`${visit.place_key}${visit.created_at}`} visit={visit} />}
+          {visit && <TripYears id={ref.destination_id} name={visit.destination_name} />}
           {visit && (photos
             ? <a href={photos} target="_blank" rel="noreferrer" className="mt-4 inline-grid h-11 place-items-center rounded-full border border-line px-5 hover:bg-raised">Apri fotografie</a>
             : <p className="mt-4 text-soft">La cartella fotografica non è ancora collegata. <Link to={`/d/${ref.destination_id}`} className="text-ink underline">Collegala nella pagina della città</Link></p>)}

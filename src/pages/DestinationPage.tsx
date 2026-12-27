@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { AddPlace } from "../components/AddPlace";
 import { DestinationGrid } from "../components/DestinationGrid";
 import { DriveBox } from "../components/DriveBox";
+import { TripYears } from "../components/TripYears";
 import { MapView } from "../components/MapView";
 import { Photo } from "../components/Photo";
 import { PlaceList } from "../components/PlaceList";
@@ -83,7 +84,7 @@ function Content({ item }: { item: Destination }) {
           <p className="mt-1 text-sm text-soft">{Math.round((100 * visited) / (visited + todo))}% della tua lista completato</p>
         </div>
       )}
-      {item.type !== "continent" && <DriveBox id={item.id} name={item.name} />}
+      {item.type !== "continent" && <><TripYears id={item.id} name={item.name} /><DriveBox id={item.id} name={item.name} /></>}
 
       {regions.length > 0 && <Section title={item.type === "country" ? "Regioni" : "Zone"}><DestinationGrid items={regions} step={8} /></Section>}
       {cities.length > 0 && <Section title={item.type === "country" ? "Città principali" : "Città"}><DestinationGrid items={cities} step={8} /></Section>}

@@ -21,6 +21,7 @@ create table if not exists public.visits (
   place_id text not null,
   place_name text not null,
   destination_name text not null,
+  -- Non più usata: gli anni si segnano per destinazione, in trips.
   visited_on date,
   rating smallint check (rating between 1 and 5),
   comment text,
@@ -34,6 +35,15 @@ create table if not exists public.drive_links (
   destination_id text not null,
   destination_name text not null,
   url text not null check (url ~ '^https://drive\.google\.com/'),
+  primary key (user_id, destination_id)
+);
+
+-- Anni dei viaggi in ogni destinazione; un anno ripetuto vale due viaggi.
+create table if not exists public.trips (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  destination_id text not null,
+  destination_name text not null,
+  years smallint[] not null check (cardinality(years) between 1 and 200 and 1900 <= all (years) and 2200 >= all (years)),
   primary key (user_id, destination_id)
 );
 
@@ -56,7 +66,7 @@ do $$
 declare
   name text;
 begin
-  foreach name in array array['favorites', 'visits', 'drive_links', 'custom_places'] loop
+  foreach name in array array['favorites', 'visits', 'drive_links', 'trips', 'custom_places'] loop
     execute format('alter table public.%I enable row level security', name);
     execute format('revoke all on public.%I from anon', name);
     execute format('grant select, insert, update, delete on public.%I to authenticated', name);
